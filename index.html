@@ -3252,5 +3252,29 @@ window.WI_MASTER_DB = [{"id":"WI-0001","subject":"MS Word","tab":"Home","group":
   }, true);
 })();
 </script>
+  <script>
+(function () {
+  var endBtn = document.getElementById('endExamBtn');
+  if (!endBtn) return;
+  endBtn.addEventListener('click', function () {
+    setTimeout(function () {
+      var sv = document.getElementById('summaryView');
+      if (sv) {
+        sv.classList.remove('hide');
+        sv.style.display = 'block';
+        var st = document.getElementById('summaryStats');
+        if (st && !st.textContent.trim()) {
+          st.textContent = 'परीक्षा समाप्त झाली! कृपया वरचा किंवा खालचा निकाल तपशील पहा.';
+        }
+        sv.scrollIntoView({ behavior: 'smooth' });
+      }
+      if (typeof window.showCleanSummary === 'function') {
+        try { window.showCleanSummary(); } catch (e) {}
+      }
+    }, 50);
+  });
+})();
+</script>
+
 </body>
 </html>

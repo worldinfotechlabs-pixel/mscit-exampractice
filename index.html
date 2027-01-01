@@ -253,18 +253,45 @@
       return String(val);
     }
 
+       function extractText(v) {
+      if (v === undefined || v === null) return '';
+      if (typeof v === 'string' || typeof v === 'number') return String(v);
+      if (Array.isArray(v)) return v.map(extractText).filter(Boolean).join(' | ');
+      if (typeof v === 'object') {
+        return v.mr || v.hi || v.en || v.text || v.label || v.title || Object.values(v).map(extractText).filter(Boolean).join(' | ');
+      }
+      return '';
+    }
+
     function normQ(q, i) {
       var id = q.id || ('WI-' + String(i + 1).padStart(4, '0'));
       var sub = q.sub || q.subject || 'General';
       var tab = q.tab || 'General';
       var grp = q.grp || q.group || 'General';
       var opt = q.opt || q.option || 'General';
-      var text = q.q || q.question || '';
-      var opts = Array.isArray(q.o) ? q.o : (Array.isArray(q.options) ? q.options : [q.optionA || '', q.optionB || '', q.optionC || '', q.optionD || '']);
-      var ansIdx = typeof q.a === 'number' ? q.a : ({ A: 0, B: 1, C: 2, D: 3 }[String(q.a || q.answer || '').trim().toUpperCase()] || 0);
-      var hint = q.h || q.hint || '';
-      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: text, opts: opts, ans: ansIdx, hint: hint };
+
+      var rawQ = q.q || q.question || q.text || q.title || q.prompt || q.que || '';
+      if (!rawQ) {
+        for (var k in q) {
+          if (['id','sub','subject','tab','grp','group','opt','option','a','ans','answer','h','hint'].indexOf(k) === -1 && typeof q[k] === 'string' && q[k].length > 8) {
+            rawQ = q[k]; break;
+          }
+        }
+      }
+
+      var rawOpts = q.o || q.options || q.opts || q.choices || q.answers;
+      if (!Array.isArray(rawOpts)) {
+        for (var k2 in q) {
+          if (Array.isArray(q[k2]) && q[k2].length >= 2) { rawOpts = q[k2]; break; }
+        }
+      }
+      var opts = Array.isArray(rawOpts) ? rawOpts.map(extractText) : [extractText(q.optionA || q.A || ''), extractText(q.optionB || q.B || ''), extractText(q.optionC || q.C || ''), extractText(q.optionD || q.D || '')];
+
+      var ansIdx = typeof q.a === 'number' ? q.a : ({ A: 0, B: 1, C: 2, D: 3 }[String(q.a || q.ans || q.answer || '').trim().toUpperCase()] || 0);
+      var hint = extractText(q.h || q.hint || q.explanation || '');
+      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: extractText(rawQ), opts: opts, ans: ansIdx, hint: hint };
     }
+
 
     var DB = ALL_Q.map(normQ);
 

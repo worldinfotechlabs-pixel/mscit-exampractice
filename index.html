@@ -212,7 +212,7 @@
   </div>
 
   <script>
-    // PWA Dynamic Manifest & Offline Service Worker
+    // PWA Dynamic Manifest
     (function () {
       try {
         var iconSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e3a8a"/><text x="96" y="108" font-family="sans-serif" font-size="68" font-weight="bold" fill="#ffffff" text-anchor="middle">WI</text><text x="96" y="148" font-family="sans-serif" font-size="24" fill="#93c5fd" text-anchor="middle">MS-CIT</text></svg>');
@@ -246,56 +246,24 @@
     };
 
     function pickLang(val, lang) {
-      if (!val) return '';
-      if (typeof val === 'object') {
-        return val[lang] || val.mr || val.hi || val.en || '';
-      }
+      if (val === undefined || val === null) return '';
+      if (typeof val === 'object') return val[lang] || val.mr || val.hi || val.en || '';
       var parts = String(val).split('|').map(function (s) { return s.trim(); });
       if (parts.length >= 3) return lang === 'hi' ? parts[1] : (lang === 'en' ? parts[2] : parts[0]);
       return String(val);
     }
 
-    function getField(q, keys) {
-      for (var i = 0; i < keys.length; i++) if (q[keys[i]] !== undefined && q[keys[i]] !== null && q[keys[i]] !== '') return q[keys[i]];
-      return '';
-    }
-
     function normQ(q, i) {
-      var id = getField(q, ['id', 'ID', 'qid']) || ('WI-' + String(i + 1).padStart(4, '0'));
-      var sub = getField(q, ['subject', 'Subject', 'sub']) || 'General';
-      var tab = getField(q, ['tab', 'Tab']) || 'General';
-      var grp = getField(q, ['group', 'Group', 'grp']) || 'General';
-      var opt = getField(q, ['option', 'Option', 'command', 'Command', 'type', 'Type']) || 'General';
-
-      var textObj = {
-        mr: getField(q, ['q_mr', 'question_mr', 'questionMr', 'question', 'Question', 'q', 'text']),
-        hi: getField(q, ['q_hi', 'question_hi', 'questionHi', 'question', 'Question', 'q', 'text']),
-        en: getField(q, ['q_en', 'question_en', 'questionEn', 'question', 'Question', 'q', 'text'])
-      };
-
-      var opts = [0, 1, 2, 3].map(function (idx) {
-        var L = ['A', 'B', 'C', 'D'][idx];
-        var l = L.toLowerCase();
-        var mrArr = q.opts_mr || q.options_mr || q.options || q.opts;
-        var hiArr = q.opts_hi || q.options_hi || mrArr;
-        var enArr = q.opts_en || q.options_en || mrArr;
-        return {
-          mr: Array.isArray(mrArr) && mrArr[idx] !== undefined ? mrArr[idx] : getField(q, ['opt' + L + '_mr', 'option' + L + '_mr', 'option' + L, 'Option' + L, L, l, 'opt' + L]),
-          hi: Array.isArray(hiArr) && hiArr[idx] !== undefined ? hiArr[idx] : getField(q, ['opt' + L + '_hi', 'option' + L + '_hi', 'option' + L, 'Option' + L, L, l, 'opt' + L]),
-          en: Array.isArray(enArr) && enArr[idx] !== undefined ? enArr[idx] : getField(q, ['opt' + L + '_en', 'option' + L + '_en', 'option' + L, 'Option' + L, L, l, 'opt' + L])
-        };
-      });
-
-      var ansRaw = String(getField(q, ['answer', 'Answer', 'ans', 'correct', 'Correct'])).trim().toUpperCase();
-      var ansIdx = { A: 0, B: 1, C: 2, D: 3 }[ansRaw];
-      if (ansIdx === undefined) ansIdx = parseInt(ansRaw, 10) || 0;
-
-      var hintObj = {
-        mr: getField(q, ['hint_mr', 'hintMr', 'hint', 'Hint', 'explanation']),
-        hi: getField(q, ['hint_hi', 'hintHi', 'hint', 'Hint', 'explanation']),
-        en: getField(q, ['hint_en', 'hintEn', 'hint', 'Hint', 'explanation'])
-      };
-      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: textObj, opts: opts, ans: ansIdx, hint: hintObj };
+      var id = q.id || ('WI-' + String(i + 1).padStart(4, '0'));
+      var sub = q.sub || q.subject || 'General';
+      var tab = q.tab || 'General';
+      var grp = q.grp || q.group || 'General';
+      var opt = q.opt || q.option || 'General';
+      var text = q.q || q.question || '';
+      var opts = Array.isArray(q.o) ? q.o : (Array.isArray(q.options) ? q.options : [q.optionA || '', q.optionB || '', q.optionC || '', q.optionD || '']);
+      var ansIdx = typeof q.a === 'number' ? q.a : ({ A: 0, B: 1, C: 2, D: 3 }[String(q.a || q.answer || '').trim().toUpperCase()] || 0);
+      var hint = q.h || q.hint || '';
+      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: text, opts: opts, ans: ansIdx, hint: hint };
     }
 
     var DB = ALL_Q.map(normQ);
@@ -433,7 +401,7 @@
 
       var q = state.list[state.idx];
       document.getElementById('qPos').textContent = (state.idx + 1) + ' / ' + total + ' • ' + q.id;
-      document.getElementById('qPath').textContent = q.sub + ' → ' + q.tab + ' → ' + q.grp;
+      document.getElementById('qPath').textContent = q.sub + ' → ' + q.tab + ' → ' + q.grp + ' (' + q.opt + ')';
       document.getElementById('qText').textContent = pickLang(q.text, state.lang);
 
       var enEl = document.getElementById('enSubText');
@@ -561,19 +529,16 @@
     function saveNewQ() {
       var item = {
         id: 'C-' + Date.now(),
-        subject: document.getElementById('nSub').value || 'MS Word',
+        sub: document.getElementById('nSub').value || 'MS Word',
         tab: document.getElementById('nTab').value || 'Home',
-        group: document.getElementById('nGrp').value || 'General',
-        option: document.getElementById('nOpt').value || 'General',
-        question: document.getElementById('nQ').value,
-        optionA: document.getElementById('nA').value,
-        optionB: document.getElementById('nB').value,
-        optionC: document.getElementById('nC').value,
-        optionD: document.getElementById('nD').value,
-        answer: document.getElementById('nAns').value,
-        hint: document.getElementById('nHint').value
+        grp: document.getElementById('nGrp').value || 'General',
+        opt: document.getElementById('nOpt').value || 'General',
+        q: document.getElementById('nQ').value,
+        o: [document.getElementById('nA').value, document.getElementById('nB').value, document.getElementById('nC').value, document.getElementById('nD').value],
+        a: { A: 0, B: 1, C: 2, D: 3 }[document.getElementById('nAns').value] || 0,
+        h: document.getElementById('nHint').value
       };
-      if (!item.question) return alert('कृपया प्रश्न लिहा.');
+      if (!item.q) return alert('कृपया प्रश्न लिहा.');
       CUSTOM_DB.push(item);
       localStorage.setItem('wi_custom_q', JSON.stringify(CUSTOM_DB));
       DB.push(normQ(item, DB.length));
@@ -596,7 +561,7 @@
         for (var i = 1; i < lines.length; i++) {
           var c = lines[i].split(',');
           if (c.length < 10) continue;
-          var obj = { id: 'CSV-' + Date.now() + '-' + i, subject: c[0], tab: c[1], group: c[2], option: c[3], question: c[4], optionA: c[5], optionB: c[6], optionC: c[7], optionD: c[8], answer: c[9], hint: c[10] || '' };
+          var obj = { id: 'CSV-' + Date.now() + '-' + i, sub: c[0], tab: c[1], grp: c[2], opt: c[3], q: c[4], o: [c[5], c[6], c[7], c[8]], a: { A: 0, B: 1, C: 2, D: 3 }[String(c[9]).trim().toUpperCase()] || 0, h: c[10] || '' };
           CUSTOM_DB.push(obj); DB.push(normQ(obj, DB.length)); added++;
         }
         localStorage.setItem('wi_custom_q', JSON.stringify(CUSTOM_DB));

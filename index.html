@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>World Infotech • MS-CIT सराव व परीक्षा</title>
+  <script src="questions-db.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #475569;
+      --primary: #1e3a8a; --accent: #2563eb; --border: #cbd5e1;
+      --ok-bg: #dcfce7; --ok-bd: #16a34a; --bad-bg: #fee2e2; --bad-bd: #dc2626;
+    }
+    [data-theme="emerald"] { --primary:#065f46; --accent:#059669; --bg:#ecfdf5; }
+    [data-theme="purple"]  { --primary:#4c1d95; --accent:#7c3aed; --bg:#f5f3ff; }
+    [data-theme="crimson"] { --primary:#881337; --accent:#e11d48; --bg:#fff1f2; }
+    [data-theme="amber"]   { --primary:#78350f; --accent:#d97706; --bg:#fffbeb; }
+    [data-theme="dark"]    { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --primary:#1e40af; --accent:#3b82f6; --border:#334155; --ok-bg:#14532d; --bad-bg:#7f1d1d; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55; padding-bottom: 86px; user-select: none; }
+
+    .topbar { position: sticky; top: 0; z-index: 50; background: var(--primary); color: #fff; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+    .brand { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .timer-pill { background: rgba(255,255,255,.18); padding: 4px 9px; border-radius: 8px; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .top-btn { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.32); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .prog-wrap { position: sticky; top: 48px; z-index: 49; height: 3px; background: rgba(37,99,235,.2); }
+    .prog-fill { height: 100%; width: 0%; background: #38bdf8; transition: width .25s ease; }
+
+    .drawer { display: none; background: var(--card); border-bottom: 1px solid var(--border); padding: 12px; box-shadow: 0 6px 16px rgba(0,0,0,.1); }
+    .drawer.open { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    select, input, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 14px; }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .chip { flex: 1; min-width: 62px; padding: 7px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .container { max-width: 720px; margin: 12px auto; padding: 0 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .card-title { font-weight: 700; font-size: 16px; margin: 0 0 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); width: 100%; font-size: 15px; padding: 11px; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+    .q-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 8px; gap: 6px; flex-wrap: wrap; }
+    .q-tools { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tool-sm { padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tool-sm.flagged { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .q-text { font-weight: 700; font-size: 1.06em; margin-bottom: 12px; }
+    .opt { width: 100%; min-height: 48px; text-align: left; padding: 11px 13px; margin-bottom: 8px; border: 1.5px solid var(--border); border-radius: 11px; background: var(--card); color: var(--text); font-size: 0.98em; cursor: pointer; display: block; }
+    .opt.selected { border-color: var(--accent); background: rgba(37,99,235,.08); font-weight: 600; }
+    .opt.correct { background: var(--ok-bg); border-color: var(--ok-bd); font-weight: 700; }
+    .opt.wrong { background: var(--bad-bg); border-color: var(--bad-bd); }
+    .hint-box { margin-top: 8px; padding: 9px 11px; border-radius: 9px; background: rgba(37,99,235,.07); font-size: 13.5px; color: var(--muted); display: none; }
+
+    .bottombar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: var(--card); border-top: 1px solid var(--border); padding: 9px 12px; display: flex; gap: 8px; justify-content: center; }
+    .bottombar .btn { flex: 1; max-width: 220px; min-height: 44px; border-radius: 11px; }
+    footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 10px 12px 16px; }
+
+    .modal { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(15,23,42,.55); padding: 14px; overflow-y: auto; }
+    .modal.open { display: block; }
+    .modal-box { max-width: 560px; margin: 20px auto; background: var(--card); border-radius: 14px; padding: 16px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">World Infotech • MS-CIT</div>
+    <div class="top-actions">
+      <span class="timer-pill" id="timerBox">60:00</span>
+      <button class="top-btn" id="btnFilterToggle" type="button">फिल्टर</button>
+      <button class="top-btn" id="btnSettingsToggle" type="button" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+  <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
+
+  <!-- Settings Drawer -->
+  <section class="drawer" id="settingsDrawer">
+    <div class="grid-2">
+      <select id="langSel" aria-label="Language">
+        <option value="mr">मराठी</option>
+        <option value="hi">हिंदी</option>
+        <option value="en">English</option>
+      </select>
+      <select id="themeSel" aria-label="Theme">
+        <option value="classic">World Infotech Classic</option>
+        <option value="emerald">Emerald Green</option>
+        <option value="purple">Royal Purple</option>
+        <option value="crimson">Crimson Red</option>
+        <option value="amber">Warm Amber</option>
+        <option value="dark">Dark Mode</option>
+      </select>
+    </div>
+    <div class="chip-row">
+      <button class="chip" type="button" onclick="setFont(14)">A-</button>
+      <button class="chip" type="button" onclick="setFont(16)">A</button>
+      <button class="chip" type="button" onclick="setFont(19)">A+</button>
+      <button class="chip" type="button" style="background:var(--accent);color:#fff" onclick="openAdmin()">+ प्रश्न जोडा</button>
+    </div>
+    <div style="margin-top:8px;font-size:13px;color:var(--muted)" id="totalCount">एकूण प्रश्न: 0</div>
+  </section>
+
+  <!-- Filter Drawer -->
+  <section class="drawer" id="filterDrawer">
+    <div class="grid-2">
+      <select id="selSub"></select>
+      <select id="selTab"></select>
+      <select id="selGrp"></select>
+      <select id="selOpt"></select>
+    </div>
+    <div class="chip-row" id="statusChips">
+      <button class="chip active" data-st="all" type="button">सर्व</button>
+      <button class="chip" data-st="wrong" type="button">चुकलेले</button>
+      <button class="chip" data-st="right" type="button">बरोबर</button>
+      <button class="chip" data-st="todo" type="button">बाकी</button>
+    </div>
+    <button class="btn btn-primary" style="margin-top:10px" type="button" onclick="toggleDrawer('filterDrawer',false)">लागू करा आणि बंद करा</button>
+  </section>
+
+  <main class="container">
+    <!-- Mode Card -->
+    <section class="card">
+      <div class="card-title">MS-CIT टॅब व ग्रुपनुसार सराव आणि अंतिम परीक्षा</div>
+      <button class="btn btn-primary" type="button" onclick="startExam(50,60)">अंतिम परीक्षा (50 प्रश्न • 60 मिनि.)</button>
+      <div class="mode-grid">
+        <button class="btn" type="button" onclick="openTabPractice()">टॅब / ग्रुप सराव</button>
+        <button class="btn" type="button" onclick="startExam(20,20)">मिनी चाचणी (20 प्रश्न)</button>
+        <button class="btn" type="button" onclick="filterSpecial('wrong')">चुकलेले प्रश्न (<span id="wrongCnt">0</span>)</button>
+        <button class="btn" type="button" onclick="filterSpecial('flag')">Flag केलेले प्रश्न (<span id="flagCnt">0</span>)</button>
+        <button class="btn" type="button" onclick="resetWrong()">Reset Wrong List</button>
+        <button class="btn" type="button" onclick="resetAllFilters()">सर्व प्रश्न दाखवा</button>
+      </div>
+    </section>
+
+    <!-- Question Card -->
+    <section class="card" id="qCard">
+      <div class="q-meta">
+        <span id="qPos">0 / 0</span>
+        <span id="qPath"></span>
+      </div>
+      <div class="q-tools">
+        <button class="tool-sm" id="btnEn" type="button" onclick="toggleEn()">EN</button>
+        <button class="tool-sm" type="button" onclick="speakQ()">🔊</button>
+        <button class="tool-sm" id="btnFlag" type="button" onclick="toggleFlag()">Flag</button>
+        <button class="tool-sm" style="margin-left:auto" type="button" onclick="endExam()">End Exam</button>
+      </div>
+      <div class="q-text" id="qText">प्रश्न लोड होत आहेत...</div>
+      <div id="enSubText" style="display:none;font-size:14px;color:var(--muted);margin:-6px 0 10px"></div>
+      <div id="optBox"></div>
+      <div class="hint-box" id="hintBox"></div>
+    </section>
+
+    <!-- Summary Card -->
+    <section class="card" id="summaryCard" style="font-size:14.5px;font-weight:600">
+      निकाल सारांश: तपासलेले प्रश्न: 0 • बरोबर: 0 • चुकलेले: 0
+    </section>
+  </main>
+
+  <footer>World Infotech Computer Education, T.V. Center, Chhatrapati Sambhajinagar</footer>
+
+  <nav class="bottombar">
+    <button class="btn" type="button" onclick="moveQ(-1)">‹ मागील</button>
+    <button class="btn btn-primary" style="width:auto" type="button" onclick="submitQ()">Submit</button>
+    <button class="btn" type="button" onclick="moveQ(1)">पुढील ›</button>
+  </nav>
+
+  <!-- Teacher Admin Modal -->
+  <div class="modal" id="adminModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong>शिक्षक नियंत्रण (+ प्रश्न जोडा)</strong>
+        <button class="tool-sm" type="button" onclick="closeAdmin()">✕</button>
+      </div>
+      <div id="pinGate">
+        <input type="password" id="pinInput" placeholder="शिक्षक PIN टाका">
+        <div class="mode-grid" style="margin-top:8px">
+          <button class="btn btn-primary" type="button" onclick="unlockAdmin()">उघडा</button>
+          <button class="btn" type="button" onclick="recoverPin()">PIN विसरला?</button>
+        </div>
+      </div>
+      <div id="adminBody" style="display:none">
+        <div class="grid-2" style="margin-bottom:8px">
+          <input id="nSub" placeholder="Subject (उदा. MS Word)">
+          <input id="nTab" placeholder="Tab (उदा. Home)">
+          <input id="nGrp" placeholder="Group (उदा. Font)">
+          <input id="nOpt" placeholder="Option (उदा. Bold)">
+        </div>
+        <textarea id="nQ" rows="2" placeholder="प्रश्न (मराठी | हिंदी | English किंवा मराठी)"></textarea>
+        <div class="grid-2" style="margin-top:8px">
+          <input id="nA" placeholder="पर्याय A">
+          <input id="nB" placeholder="पर्याय B">
+          <input id="nC" placeholder="पर्याय C">
+          <input id="nD" placeholder="पर्याय D">
+        </div>
+        <div class="grid-2" style="margin-top:8px">
+          <select id="nAns">
+            <option value="A">बरोबर उत्तर: A</option>
+            <option value="B">बरोबर उत्तर: B</option>
+            <option value="C">बरोबर उत्तर: C</option>
+            <option value="D">बरोबर उत्तर: D</option>
+          </select>
+          <input id="nHint" placeholder="टीप / Hint">
+        </div>
+        <button class="btn btn-primary" style="margin-top:10px" type="button" onclick="saveNewQ()">Save करा</button>
+        <hr style="margin:12px 0;border:0;border-top:1px solid var(--border)">
+        <div class="mode-grid">
+          <button class="btn" type="button" onclick="downloadCsvTemplate()">Excel टेम्प्लेट (.csv)</button>
+          <label class="btn" style="cursor:pointer">CSV अपलोड करा<input type="file" accept=".csv" style="display:none" onchange="uploadCsv(this)"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Security Shield
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    document.addEventListener('keydown', function (e) {
+      var k = (e.key || '').toLowerCase();
+      if (e.keyCode === 123 || (e.ctrlKey && e.shiftKey && (k === 'i' || k === 'j' || k === 'c')) || (e.ctrlKey && (k === 'u' || k === 's'))) {
+        e.preventDefault();
+      }
+    });
+
+    var RAW_DB = Array.isArray(window.WI_MASTER_DB) ? window.WI_MASTER_DB : [];
+    var CUSTOM_DB = JSON.parse(localStorage.getItem('wi_custom_q') || '[]');
+    var ALL_Q = RAW_DB.concat(CUSTOM_DB);
+    var state = {
+      lang: 'mr', showEn: false, status: 'all', special: '',
+      list: [], idx: 0, chosen: null,
+      answers: JSON.parse(localStorage.getItem('wi_ans') || '{}'),
+      wrong: JSON.parse(localStorage.getItem('wi_wrong') || '[]'),
+      flags: JSON.parse(localStorage.getItem('wi_flags') || '[]'),
+      secLeft: 3600, timerId: null
+    };
+
+    function pickLang(str, lang) {
+      if (!str) return '';
+      var parts = String(str).split('|').map(function (s) { return s.trim(); });
+      if (parts.length >= 3) return lang === 'hi' ? parts[1] : (lang === 'en' ? parts[2] : parts[0]);
+      return str;
+    }
+
+    function getField(q, keys) {
+      for (var i = 0; i < keys.length; i++) if (q[keys[i]] !== undefined && q[keys[i]] !== '') return q[keys[i]];
+      return '';
+    }
+
+    function normQ(q, i) {
+      var id = getField(q, ['id', 'ID']) || ('Q-' + (i + 1));
+      var sub = getField(q, ['subject', 'Subject']) || 'General';
+      var tab = getField(q, ['tab', 'Tab']) || 'General';
+      var grp = getField(q, ['group', 'Group']) || 'General';
+      var opt = getField(q, ['option', 'Option', 'type', 'Type']) || 'General';
+      var text = getField(q, ['question', 'Question', 'q']);
+      var opts = Array.isArray(q.options) ? q.options : [
+        getField(q, ['optionA', 'OptionA', 'a']),
+        getField(q, ['optionB', 'OptionB', 'b']),
+        getField(q, ['optionC', 'OptionC', 'c']),
+        getField(q, ['optionD', 'OptionD', 'd'])
+      ];
+      var ansRaw = String(getField(q, ['answer', 'Answer', 'ans'])).trim().toUpperCase();
+      var ansIdx = { A: 0, B: 1, C: 2, D: 3 }[ansRaw];
+      if (ansIdx === undefined) ansIdx = parseInt(ansRaw, 10) || 0;
+      var hint = getField(q, ['hint', 'Hint']);
+      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: text, opts: opts, ans: ansIdx, hint: hint };
+    }
+
+    var DB = ALL_Q.map(normQ);
+
+    function toggleDrawer(id, force) {
+      var el = document.getElementById(id);
+      var other = id === 'filterDrawer' ? 'settingsDrawer' : 'filterDrawer';
+      document.getElementById(other).classList.remove('open');
+      if (force === true) el.classList.add('open');
+      else if (force === false) el.classList.remove('open');
+      else el.classList.toggle('open');
+    }
+    document.getElementById('btnFilterToggle').onclick = function () { toggleDrawer('filterDrawer'); };
+    document.getElementById('btnSettingsToggle').onclick = function () { toggleDrawer('settingsDrawer'); };
+
+    function fillSelect(selId, items, allLabel) {
+      var sel = document.getElementById(selId);
+      var prev = sel.value;
+      sel.innerHTML = '<option value="">' + allLabel + '</option>' + items.map(function (v) {
+        return '<option value="' + v.replace(/"/g, '&quot;') + '">' + v + '</option>';
+      }).join('');
+      if (items.indexOf(prev) !== -1) sel.value = prev;
+    }
+
+    function uniq(arr) { return arr.filter(function (v, i, a) { return v && a.indexOf(v) === i; }); }
+
+    function syncCascades() {
+      var s = document.getElementById('selSub').value;
+      var t = document.getElementById('selTab').value;
+      var g = document.getElementById('selGrp').value;
+      fillSelect('selSub', uniq(DB.map(function (x) { return x.sub; })), 'सर्व विषय');
+      var f1 = DB.filter(function (x) { return !s || x.sub === s; });
+      fillSelect('selTab', uniq(f1.map(function (x) { return x.tab; })), 'सर्व Tab');
+      var f2 = f1.filter(function (x) { return !t || x.tab === t; });
+      fillSelect('selGrp', uniq(f2.map(function (x) { return x.grp; })), 'सर्व Group');
+      var f3 = f2.filter(function (x) { return !g || x.grp === g; });
+      fillSelect('selOpt', uniq(f3.map(function (x) { return x.opt; })), 'सर्व Option');
+    }
+
+    function applyFilter() {
+      state.special = '';
+      var s = document.getElementById('selSub').value;
+      var t = document.getElementById('selTab').value;
+      var g = document.getElementById('selGrp').value;
+      var o = document.getElementById('selOpt').value;
+      state.list = DB.filter(function (q) {
+        if (s && q.sub !== s) return false;
+        if (t && q.tab !== t) return false;
+        if (g && q.grp !== g) return false;
+        if (o && q.opt !== o) return false;
+        if (state.status === 'wrong' && state.wrong.indexOf(q.id) === -1) return false;
+        if (state.status === 'right' && state.answers[q.id] !== q.ans) return false;
+        if (state.status === 'todo' && state.answers[q.id] !== undefined) return false;
+        return true;
+      });
+      state.idx = 0; state.chosen = null;
+      renderQ();
+    }
+
+    ['selSub', 'selTab', 'selGrp', 'selOpt'].forEach(function (id) {
+      document.getElementById(id).onchange = function () { syncCascades(); applyFilter(); };
+    });
+
+    document.getElementById('statusChips').onclick = function (e) {
+      var btn = e.target.closest('.chip');
+      if (!btn) return;
+      document.querySelectorAll('#statusChips .chip').forEach(function (c) { c.classList.remove('active'); });
+      btn.classList.add('active');
+      state.status = btn.getAttribute('data-st');
+      applyFilter();
+    };
+
+    function openTabPractice() {
+      state.status = 'all';
+      document.querySelectorAll('#statusChips .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-st') === 'all'); });
+      syncCascades(); applyFilter();
+      toggleDrawer('filterDrawer', true);
+    }
+
+    function filterSpecial(kind) {
+      state.special = kind;
+      state.list = DB.filter(function (q) {
+        return kind === 'wrong' ? state.wrong.indexOf(q.id) !== -1 : state.flags.indexOf(q.id) !== -1;
+      });
+      state.idx = 0; state.chosen = null;
+      renderQ();
+    }
+
+    function resetAllFilters() {
+      ['selSub', 'selTab', 'selGrp', 'selOpt'].forEach(function (id) { document.getElementById(id).value = ''; });
+      state.status = 'all';
+      document.querySelectorAll('#statusChips .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-st') === 'all'); });
+      syncCascades(); applyFilter();
+    }
+
+    function startExam(count, mins) {
+      var pool = DB.slice().sort(function () { return Math.random() - 0.5; });
+      state.list = pool.slice(0, Math.min(count, pool.length));
+      state.idx = 0; state.chosen = null;
+      startTimer(mins * 60);
+      renderQ();
+    }
+
+    function startTimer(secs) {
+      clearInterval(state.timerId);
+      state.secLeft = secs;
+      state.timerId = setInterval(function () {
+        if (state.secLeft <= 0) { clearInterval(state.timerId); endExam(); return; }
+        state.secLeft--;
+        var m = String(Math.floor(state.secLeft / 60)).padStart(2, '0');
+        var s = String(state.secLeft % 60).padStart(2, '0');
+        document.getElementById('timerBox').textContent = m + ':' + s;
+      }, 1000);
+    }
+
+    function renderQ() {
+      document.getElementById('totalCount').textContent = 'एकूण प्रश्न: ' + DB.length;
+      document.getElementById('wrongCnt').textContent = state.wrong.length;
+      document.getElementById('flagCnt').textContent = state.flags.length;
+      updateSummary();
+
+      var total = state.list.length;
+      var fill = total ? (((state.idx + 1) / total) * 100) : 0;
+      document.getElementById('progFill').style.width = fill + '%';
+
+      if (!total) {
+        document.getElementById('qPos').textContent = '0 / 0';
+        document.getElementById('qPath').textContent = '';
+        document.getElementById('qText').textContent = 'या फिल्टरमध्ये प्रश्न नाहीत. कृपया दुसरा Tab, Group किंवा "सर्व प्रश्न दाखवा" निवडा.';
+        document.getElementById('enSubText').style.display = 'none';
+        document.getElementById('optBox').innerHTML = '';
+        document.getElementById('hintBox').style.display = 'none';
+        return;
+      }
+
+      var q = state.list[state.idx];
+      document.getElementById('qPos').textContent = (state.idx + 1) + ' / ' + total + ' • ' + q.id;
+      document.getElementById('qPath').textContent = q.sub + ' → ' + q.tab + ' → ' + q.grp;
+      document.getElementById('qText').textContent = pickLang(q.text, state.lang);
+
+      var enEl = document.getElementById('enSubText');
+      if (state.showEn && state.lang !== 'en') {
+        enEl.style.display = 'block';
+        enEl.textContent = pickLang(q.text, 'en');
+      } else { enEl.style.display = 'none'; }
+
+      var btnFlag = document.getElementById('btnFlag');
+      btnFlag.classList.toggle('flagged', state.flags.indexOf(q.id) !== -1);
+
+      var saved = state.answers[q.id];
+      var letters = ['A', 'B', 'C', 'D'];
+      var box = document.getElementById('optBox');
+      box.innerHTML = '';
+      q.opts.forEach(function (op, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'opt';
+        b.textContent = letters[i] + ') ' + pickLang(op, state.lang);
+        if (saved !== undefined) {
+          if (i === q.ans) b.classList.add('correct');
+          else if (i === saved) b.classList.add('wrong');
+        } else if (state.chosen === i) {
+          b.classList.add('selected');
+        }
+        b.onclick = function () {
+          if (state.answers[q.id] !== undefined) return;
+          state.chosen = i;
+          renderQ();
+        };
+        box.appendChild(b);
+      });
+
+      var hb = document.getElementById('hintBox');
+      if (saved !== undefined && q.hint) {
+        hb.style.display = 'block';
+        hb.textContent = 'टीप: ' + pickLang(q.hint, state.lang);
+      } else { hb.style.display = 'none'; }
+    }
+
+    function submitQ() {
+      if (!state.list.length) return;
+      var q = state.list[state.idx];
+      if (state.chosen === null && state.answers[q.id] === undefined) return;
+      if (state.answers[q.id] === undefined) {
+        state.answers[q.id] = state.chosen;
+        localStorage.setItem('wi_ans', JSON.stringify(state.answers));
+        if (state.chosen !== q.ans) {
+          if (state.wrong.indexOf(q.id) === -1) state.wrong.push(q.id);
+        } else {
+          state.wrong = state.wrong.filter(function (id) { return id !== q.id; });
+        }
+        localStorage.setItem('wi_wrong', JSON.stringify(state.wrong));
+      }
+      renderQ();
+    }
+
+    function moveQ(d) {
+      if (!state.list.length) return;
+      var next = state.idx + d;
+      if (next >= 0 && next < state.list.length) {
+        state.idx = next; state.chosen = null; renderQ();
+      }
+    }
+
+    function toggleEn() { state.showEn = !state.showEn; renderQ(); }
+    function toggleFlag() {
+      if (!state.list.length) return;
+      var id = state.list[state.idx].id;
+      var pos = state.flags.indexOf(id);
+      if (pos === -1) state.flags.push(id); else state.flags.splice(pos, 1);
+      localStorage.setItem('wi_flags', JSON.stringify(state.flags));
+      renderQ();
+    }
+    function speakQ() {
+      if (!state.list.length || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(document.getElementById('qText').textContent);
+      u.lang = state.lang === 'en' ? 'en-IN' : (state.lang === 'hi' ? 'hi-IN' : 'mr-IN');
+      window.speechSynthesis.speak(u);
+    }
+    function resetWrong() { state.wrong = []; localStorage.setItem('wi_wrong', '[]'); renderQ(); }
+    function endExam() { clearInterval(state.timerId); updateSummary(); alert(document.getElementById('summaryCard').textContent); }
+    function updateSummary() {
+      var tried = Object.keys(state.answers), ok = 0;
+      tried.forEach(function (id) {
+        var q = DB.find(function (x) { return x.id === id; });
+        if (q && state.answers[id] === q.ans) ok++;
+      });
+      document.getElementById('summaryCard').textContent = 'निकाल सारांश: तपासलेले प्रश्न: ' + tried.length + ' • बरोबर: ' + ok + ' • चुकलेले: ' + (tried.length - ok);
+    }
+
+    document.getElementById('langSel').onchange = function (e) { state.lang = e.target.value; renderQ(); };
+    document.getElementById('themeSel').onchange = function (e) { document.body.setAttribute('data-theme', e.target.value); };
+    function setFont(px) { document.body.style.fontSize = px + 'px'; }
+
+    // Swipe Navigation
+    var sx = 0;
+    document.getElementById('qCard').addEventListener('touchstart', function (e) { sx = e.changedTouches[0].clientX; }, { passive: true });
+    document.getElementById('qCard').addEventListener('touchend', function (e) {
+      var dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 55) moveQ(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    // Teacher Admin
+    function openAdmin() { document.getElementById('adminModal').classList.add('open'); }
+    function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
+    function unlockAdmin() {
+      var savedPin = localStorage.getItem('wi_pin') || '1234';
+      if (document.getElementById('pinInput').value === savedPin) {
+        document.getElementById('pinGate').style.display = 'none';
+        document.getElementById('adminBody').style.display = 'block';
+      } else alert('चुकीचा PIN!');
+    }
+    function recoverPin() {
+      var code = prompt('रिकव्हरी कोड टाका:');
+      if (code === 'WI-RESET-2026') {
+        localStorage.setItem('wi_pin', '1234');
+        document.getElementById('pinGate').style.display = 'none';
+        document.getElementById('adminBody').style.display = 'block';
+      }
+    }
+    function saveNewQ() {
+      var item = {
+        id: 'C-' + Date.now(),
+        subject: document.getElementById('nSub').value || 'MS Word',
+        tab: document.getElementById('nTab').value || 'Home',
+        group: document.getElementById('nGrp').value || 'General',
+        option: document.getElementById('nOpt').value || 'General',
+        question: document.getElementById('nQ').value,
+        optionA: document.getElementById('nA').value,
+        optionB: document.getElementById('nB').value,
+        optionC: document.getElementById('nC').value,
+        optionD: document.getElementById('nD').value,
+        answer: document.getElementById('nAns').value,
+        hint: document.getElementById('nHint').value
+      };
+      if (!item.question) return alert('कृपया प्रश्न लिहा.');
+      CUSTOM_DB.push(item);
+      localStorage.setItem('wi_custom_q', JSON.stringify(CUSTOM_DB));
+      DB.push(normQ(item, DB.length));
+      syncCascades(); applyFilter();
+      alert('नवीन प्रश्न सेव्ह झाला!');
+    }
+    function downloadCsvTemplate() {
+      var csv = '\uFEFFSubject,Tab,Group,Option,Question,OptionA,OptionB,OptionC,OptionD,Answer,Hint\nMS Word,Home,Font,Bold,Bold साठी शॉर्टकट कोणता?,Ctrl+B,Ctrl+I,Ctrl+U,Ctrl+P,A,Home -> Font -> Bold';
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'World-Infotech-Template.csv';
+      a.click();
+    }
+    function uploadCsv(inp) {
+      var f = inp.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        var lines = r.result.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+        var added = 0;
+        for (var i = 1; i < lines.length; i++) {
+          var c = lines[i].split(',');
+          if (c.length < 10) continue;
+          var obj = { id: 'CSV-' + Date.now() + '-' + i, subject: c[0], tab: c[1], group: c[2], option: c[3], question: c[4], optionA: c[5], optionB: c[6], optionC: c[7], optionD: c[8], answer: c[9], hint: c[10] || '' };
+          CUSTOM_DB.push(obj); DB.push(normQ(obj, DB.length)); added++;
+        }
+        localStorage.setItem('wi_custom_q', JSON.stringify(CUSTOM_DB));
+        syncCascades(); applyFilter();
+        alert(added + ' प्रश्न जोडले गेले!');
+      };
+      r.readAsText(f, 'UTF-8');
+    }
+
+    syncCascades();
+    applyFilter();
+  </script>
+</body>
+</html>

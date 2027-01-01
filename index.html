@@ -121,7 +121,6 @@
   </section>
 
   <main class="container">
-    <!-- Mode Card -->
     <section class="card">
       <div class="card-title">MS-CIT टॅब व ग्रुपनुसार सराव आणि अंतिम परीक्षा</div>
       <button class="btn btn-primary" type="button" onclick="startExam(50,60)">अंतिम परीक्षा (50 प्रश्न • 60 मिनि.)</button>
@@ -135,7 +134,6 @@
       </div>
     </section>
 
-    <!-- Question Card -->
     <section class="card" id="qCard">
       <div class="q-meta">
         <span id="qPos">0 / 0</span>
@@ -153,7 +151,6 @@
       <div class="hint-box" id="hintBox"></div>
     </section>
 
-    <!-- Summary Card -->
     <section class="card" id="summaryCard" style="font-size:14.5px;font-weight:600">
       निकाल सारांश: तपासलेले प्रश्न: 0 • बरोबर: 0 • चुकलेले: 0
     </section>
@@ -215,6 +212,18 @@
   </div>
 
   <script>
+    // PWA Dynamic Manifest & Offline Service Worker
+    (function () {
+      try {
+        var iconSvg = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e3a8a"/><text x="96" y="108" font-family="sans-serif" font-size="68" font-weight="bold" fill="#ffffff" text-anchor="middle">WI</text><text x="96" y="148" font-family="sans-serif" font-size="24" fill="#93c5fd" text-anchor="middle">MS-CIT</text></svg>');
+        var mf = { name: "World Infotech • MS-CIT", short_name: "MS-CIT Exam", start_url: "./", display: "standalone", background_color: "#1e3a8a", theme_color: "#1e3a8a", icons: [{ src: iconSvg, sizes: "192x192", type: "image/svg+xml" }] };
+        var link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: "application/manifest+json" }));
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+
     // Security Shield
     document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     document.addEventListener('keydown', function (e) {
@@ -236,36 +245,57 @@
       secLeft: 3600, timerId: null
     };
 
-    function pickLang(str, lang) {
-      if (!str) return '';
-      var parts = String(str).split('|').map(function (s) { return s.trim(); });
+    function pickLang(val, lang) {
+      if (!val) return '';
+      if (typeof val === 'object') {
+        return val[lang] || val.mr || val.hi || val.en || '';
+      }
+      var parts = String(val).split('|').map(function (s) { return s.trim(); });
       if (parts.length >= 3) return lang === 'hi' ? parts[1] : (lang === 'en' ? parts[2] : parts[0]);
-      return str;
+      return String(val);
     }
 
     function getField(q, keys) {
-      for (var i = 0; i < keys.length; i++) if (q[keys[i]] !== undefined && q[keys[i]] !== '') return q[keys[i]];
+      for (var i = 0; i < keys.length; i++) if (q[keys[i]] !== undefined && q[keys[i]] !== null && q[keys[i]] !== '') return q[keys[i]];
       return '';
     }
 
     function normQ(q, i) {
-      var id = getField(q, ['id', 'ID']) || ('Q-' + (i + 1));
-      var sub = getField(q, ['subject', 'Subject']) || 'General';
+      var id = getField(q, ['id', 'ID', 'qid']) || ('WI-' + String(i + 1).padStart(4, '0'));
+      var sub = getField(q, ['subject', 'Subject', 'sub']) || 'General';
       var tab = getField(q, ['tab', 'Tab']) || 'General';
-      var grp = getField(q, ['group', 'Group']) || 'General';
-      var opt = getField(q, ['option', 'Option', 'type', 'Type']) || 'General';
-      var text = getField(q, ['question', 'Question', 'q']);
-      var opts = Array.isArray(q.options) ? q.options : [
-        getField(q, ['optionA', 'OptionA', 'a']),
-        getField(q, ['optionB', 'OptionB', 'b']),
-        getField(q, ['optionC', 'OptionC', 'c']),
-        getField(q, ['optionD', 'OptionD', 'd'])
-      ];
-      var ansRaw = String(getField(q, ['answer', 'Answer', 'ans'])).trim().toUpperCase();
+      var grp = getField(q, ['group', 'Group', 'grp']) || 'General';
+      var opt = getField(q, ['option', 'Option', 'command', 'Command', 'type', 'Type']) || 'General';
+
+      var textObj = {
+        mr: getField(q, ['q_mr', 'question_mr', 'questionMr', 'question', 'Question', 'q', 'text']),
+        hi: getField(q, ['q_hi', 'question_hi', 'questionHi', 'question', 'Question', 'q', 'text']),
+        en: getField(q, ['q_en', 'question_en', 'questionEn', 'question', 'Question', 'q', 'text'])
+      };
+
+      var opts = [0, 1, 2, 3].map(function (idx) {
+        var L = ['A', 'B', 'C', 'D'][idx];
+        var l = L.toLowerCase();
+        var mrArr = q.opts_mr || q.options_mr || q.options || q.opts;
+        var hiArr = q.opts_hi || q.options_hi || mrArr;
+        var enArr = q.opts_en || q.options_en || mrArr;
+        return {
+          mr: Array.isArray(mrArr) && mrArr[idx] !== undefined ? mrArr[idx] : getField(q, ['opt' + L + '_mr', 'option' + L + '_mr', 'option' + L, 'Option' + L, L, l, 'opt' + L]),
+          hi: Array.isArray(hiArr) && hiArr[idx] !== undefined ? hiArr[idx] : getField(q, ['opt' + L + '_hi', 'option' + L + '_hi', 'option' + L, 'Option' + L, L, l, 'opt' + L]),
+          en: Array.isArray(enArr) && enArr[idx] !== undefined ? enArr[idx] : getField(q, ['opt' + L + '_en', 'option' + L + '_en', 'option' + L, 'Option' + L, L, l, 'opt' + L])
+        };
+      });
+
+      var ansRaw = String(getField(q, ['answer', 'Answer', 'ans', 'correct', 'Correct'])).trim().toUpperCase();
       var ansIdx = { A: 0, B: 1, C: 2, D: 3 }[ansRaw];
       if (ansIdx === undefined) ansIdx = parseInt(ansRaw, 10) || 0;
-      var hint = getField(q, ['hint', 'Hint']);
-      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: text, opts: opts, ans: ansIdx, hint: hint };
+
+      var hintObj = {
+        mr: getField(q, ['hint_mr', 'hintMr', 'hint', 'Hint', 'explanation']),
+        hi: getField(q, ['hint_hi', 'hintHi', 'hint', 'Hint', 'explanation']),
+        en: getField(q, ['hint_en', 'hintEn', 'hint', 'Hint', 'explanation'])
+      };
+      return { id: id, sub: sub, tab: tab, grp: grp, opt: opt, text: textObj, opts: opts, ans: ansIdx, hint: hintObj };
     }
 
     var DB = ALL_Q.map(normQ);
@@ -439,9 +469,10 @@
       });
 
       var hb = document.getElementById('hintBox');
-      if (saved !== undefined && q.hint) {
+      var hintTxt = pickLang(q.hint, state.lang);
+      if (saved !== undefined && hintTxt) {
         hb.style.display = 'block';
-        hb.textContent = 'टीप: ' + pickLang(q.hint, state.lang);
+        hb.textContent = 'टीप: ' + hintTxt;
       } else { hb.style.display = 'none'; }
     }
 

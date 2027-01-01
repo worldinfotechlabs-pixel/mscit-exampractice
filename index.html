@@ -3252,42 +3252,54 @@ window.WI_MASTER_DB = [{"id":"WI-0001","subject":"MS Word","tab":"Home","group":
   }, true);
 })();
 </script>
- <script>
+<script>
 (function () {
-  var stTag = document.createElement('style');
-  stTag.textContent = '.nav-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important}#endExamBtn{display:inline-flex!important;pointer-events:auto!important;position:relative!important;z-index:9999!important}';
-  document.head.appendChild(stTag);
+  var css = document.createElement('style');
+  css.textContent =
+    '.nav-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important}' +
+    '#endExamBtn{display:inline-flex!important;pointer-events:auto!important;cursor:pointer!important;z-index:99999!important}' +
+    '#summaryView.wi-force-show{display:block!important;visibility:visible!important;opacity:1!important}';
+  document.head.appendChild(css);
 
-  function forceOpenSummary() {
-    if (typeof window.showCleanSummary === 'function') {
-      try { window.showCleanSummary(); return; } catch (e) {}
-    }
+  function showSummaryBox() {
     var sv = document.getElementById('summaryView');
     if (sv) {
       sv.classList.remove('hide');
-      sv.style.display = 'block';
+      sv.classList.add('wi-force-show');
+      sv.style.setProperty('display', 'block', 'important');
       var st = document.getElementById('summaryStats');
       if (st && !st.textContent.trim()) {
-        st.textContent = 'परीक्षा / सराव समाप्त झाला! खालील बटणांवरून पुढील सराव निवडा.';
+        st.textContent = 'परीक्षा / सराव समाप्त झाला! एकूण निकाल खाली तपासला गेला आहे.';
       }
-      sv.scrollIntoView({ behavior: 'smooth' });
+      sv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (typeof window.showCleanSummary === 'function') {
+      try { window.showCleanSummary(); } catch (err) {}
     }
   }
 
-  var oldEnd = document.getElementById('endExamBtn');
-  if (oldEnd && oldEnd.parentNode) {
-    var freshEnd = oldEnd.cloneNode(true);
-    freshEnd.classList.remove('hide');
-    freshEnd.disabled = false;
-    oldEnd.parentNode.replaceChild(freshEnd, oldEnd);
-    freshEnd.onclick = function (e) {
+  function bindEndButton() {
+    var btn = document.getElementById('endExamBtn');
+    if (!btn || btn.dataset.wiBound === '1') return;
+    btn.dataset.wiBound = '1';
+    btn.classList.remove('hide');
+    btn.disabled = false;
+    btn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      forceOpenSummary();
-    };
+      showSummaryBox();
+    }, true);
   }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindEndButton);
+  } else {
+    bindEndButton();
+  }
+  setInterval(bindEndButton, 500);
 })();
 </script>
+
 
 
 </body>
